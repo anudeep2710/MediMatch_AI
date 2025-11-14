@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drug Discovery Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/3dmol@latest/build/3Dmol-min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #50c878;
+            --accent-color: #ff6b6b;
+            --dark-bg: #1a1a2e;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding-bottom: 50px;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand i {
+            font-size: 1.8rem;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1rem !important;
+            border-radius: 8px;
+        }
+
+        .nav-link:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-top: 2rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title i {
+            color: var(--primary-color);
+        }
+
+        .molecular-viewer {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .drug-card {
+            border: none;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s ease;
+        }
+
+        .drug-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+
+        .property-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .property-badge:hover {
+            transform: scale(1.05);
+        }
+
+        .good {
+            background: linear-gradient(135deg, #d4edda 0%, #a8e6cf 100%);
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .moderate {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .poor {
+            background: linear-gradient(135deg, #f8d7da 0%, #ff7675 100%);
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .btn {
+            border-radius: 10px;
+            padding: 10px 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #868f96 0%, #596164 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+            padding: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        .alert {
+            border-radius: 15px;
+            border: none;
+            box-shadow: var(--card-shadow);
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+
+        section {
+            margin-bottom: 3rem;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .viewer-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .viewer-controls button {
+            margin: 2px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        .comparison-vs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .input-group-custom {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .badge-custom {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-dna"></i>
+                Drug Discovery Platform
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#drug-info"><i class="fas fa-search"></i> Drug Info</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#compare"><i class="fas fa-balance-scale"></i> Compare</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#visualize"><i class="fas fa-cube"></i> 3D View</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/visualize_kg"><i class="fas fa-project-diagram"></i> Knowledge Graph</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Drug Information Section -->
+        <section id="drug-info" class="mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-search"></i>
+                Drug Information
+            </h2>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="drugSearch" class="form-label fw-bold">Search Drug</label>
+                        <input type="text" class="form-control" id="drugSearch" placeholder="Enter drug name or SMILES (e.g., Aspirin, Ibuprofen)">
+                        <div class="input-group-custom mt-3">
+                            <button class="btn btn-primary" onclick="searchDrug()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                            <button class="btn btn-secondary" onclick="predictTarget()">
+                                <i class="fas fa-bullseye"></i> Predict Target
+                            </button>
+                            <button class="btn btn-info" onclick="getInsights()">
+                                <i class="fas fa-lightbulb"></i> Get Insights
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div id="drugInfo" class="drug-card" style="display: none;">
+                        <h5 id="drugName" class="mb-3"><i class="fas fa-pills"></i> <span></span></h5>
+                        <p><strong><i class="fas fa-code"></i> SMILES:</strong> <code id="drugSMILES"></code></p>
+                        <div id="drugProperties"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Drug Comparison Section -->
+        <section id="compare" class="mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-balance-scale"></i>
+                Drug Comparison
+            </h2>
+            <div class="row align-items-center">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">First Drug</label>
+                    <input type="text" class="form-control" id="drug1" placeholder="Enter first drug name or SMILES">
+                </div>
+                <div class="col-md-2 text-center comparison-vs">
+                    <button class="btn btn-success btn-lg" onclick="compareDrugs()">
+                        <i class="fas fa-exchange-alt"></i> VS
+                    </button>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">Second Drug</label>
+                    <input type="text" class="form-control" id="drug2" placeholder="Enter second drug name or SMILES">
+                </div>
+            </div>
+            <div id="comparisonResult" class="mt-4" style="display: none;">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div id="drug1Info" class="drug-card"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div id="drug2Info" class="drug-card"></div>
+                    </div>
+                </div>
+                <div class="alert alert-info mt-3">
+                    <h5><i class="fas fa-chart-bar"></i> Comparison Summary</h5>
+                    <p id="comparisonSummary"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3D Molecular Visualization -->
+        <section id="visualize" class="mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-cube"></i>
+                3D Molecular Structure
+            </h2>
+            <div class="row">
+                <div class="col-md-12">
+                    <label class="form-label fw-bold">Enter SMILES String</label>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" id="smilesInput" placeholder="e.g., CC(=O)Oc1ccccc1C(=O)O (Aspirin)">
+                        <button class="btn btn-primary" onclick="visualizeMolecule()">
+                            <i class="fas fa-cube"></i> Visualize 3D
+                        </button>
+                    </div>
+                    <div id="molecularViewer" class="molecular-viewer mt-3" style="display: none;">
+                        <div class="viewer-controls">
+                            <button class="btn btn-sm btn-outline-primary" onclick="resetView()">
+                                <i class="fas fa-redo"></i> Reset
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="changeStyle('stick')">
+                                <i class="fas fa-grip-lines"></i> Stick
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="changeStyle('sphere')">
+                                <i class="fas fa-circle"></i> Sphere
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="changeStyle('cartoon')">
+                                <i class="fas fa-wave-square"></i> Cartoon
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results and Insights -->
+        <section id="results" class="mb-5">
+            <div id="targetPrediction" style="display: none;">
+                <h3>🎯 Target Prediction Results</h3>
+                <div id="predictedTargets"></div>
+                <div id="similarDrugs"></div>
+            </div>
+            
+            <div id="insights" style="display: none;">
+                <h3>📚 Research Insights</h3>
+                <div id="insightsSummary"></div>
+                <div id="insightsArticles"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Drug search functionality
+        async function searchDrug() {
+            const query = document.getElementById('drugSearch').value;
+            if (!query) return;
+
+            try {
+                const response = await fetch(`/api/search_drug?query=${encodeURIComponent(query)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayDrugInfo(data);
+                } else {
+                    alert('Drug not found: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error searching drug: ' + error.message);
+            }
+        }
+
+        // Display drug information
+        function displayDrugInfo(drug) {
+            const nameElement = document.getElementById('drugName').querySelector('span');
+            nameElement.textContent = drug.drug_name || 'Unknown';
+            document.getElementById('drugSMILES').textContent = drug.SMILES || 'N/A';
+
+            const properties = document.getElementById('drugProperties');
+            properties.innerHTML = `
+                <div class="mt-3">
+                    <span class="property-badge ${getSolubilityClass(drug.solubility)}">
+                        <i class="fas fa-tint"></i> ${drug.solubility} Solubility
+                    </span>
+                    <span class="property-badge moderate">
+                        <i class="fas fa-flask"></i> LogP: ${drug.logP !== null && drug.logP !== undefined ? drug.logP.toFixed(2) : 'N/A'}
+                    </span>
+                    <span class="property-badge moderate">
+                        <i class="fas fa-atom"></i> PSA: ${drug.psa !== null && drug.psa !== undefined ? drug.psa.toFixed(2) : 'N/A'}
+                    </span>
+                    <span class="property-badge good">
+                        <i class="fas fa-bullseye"></i> Target: ${drug.target || 'Unknown'}
+                    </span>
+                    <span class="property-badge poor">
+                        <i class="fas fa-vial"></i> Phase: ${drug.max_phase || 'N/A'}
+                    </span>
+                </div>
+            `;
+
+            document.getElementById('drugInfo').style.display = 'block';
+            document.getElementById('drugInfo').style.animation = 'fadeInUp 0.6s ease';
+        }
+
+        // Compare drugs
+        async function compareDrugs() {
+            const drug1 = document.getElementById('drug1').value;
+            const drug2 = document.getElementById('drug2').value;
+            
+            if (!drug1 || !drug2) {
+                alert('Please enter both drug names');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/compare_drugs?drug1=${encodeURIComponent(drug1)}&drug2=${encodeURIComponent(drug2)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayComparison(data);
+                } else {
+                    alert('Error comparing drugs: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Display comparison results
+        function displayComparison(data) {
+            document.getElementById('drug1Info').innerHTML = formatDrugCard(data.drug1);
+            document.getElementById('drug2Info').innerHTML = formatDrugCard(data.drug2);
+            document.getElementById('comparisonSummary').textContent = data.comparison_summary;
+            document.getElementById('comparisonResult').style.display = 'block';
+        }
+
+        // Format drug card
+        function formatDrugCard(drug) {
+            if (!drug || Object.keys(drug).length === 0) {
+                return '<p class="text-muted"><i class="fas fa-exclamation-circle"></i> No information available</p>';
+            }
+
+            return `
+                <h5 class="mb-3"><i class="fas fa-pills"></i> ${drug.drug_name || 'Unknown Drug'}</h5>
+                <p><strong><i class="fas fa-code"></i> SMILES:</strong> <code>${drug.SMILES || 'N/A'}</code></p>
+                <p><strong><i class="fas fa-bullseye"></i> Target:</strong> ${drug.target || 'Unknown'}</p>
+                <p><strong><i class="fas fa-cogs"></i> Mechanism:</strong> ${drug.mechanism_of_action || 'Unknown'}</p>
+                <p><strong><i class="fas fa-tint"></i> Solubility:</strong>
+                    <span class="property-badge ${getSolubilityClass(drug.solubility)}">${drug.solubility || 'Unknown'}</span>
+                </p>
+                ${drug.logP !== null && drug.logP !== undefined ? `<p><strong><i class="fas fa-flask"></i> LogP:</strong> ${drug.logP.toFixed(2)}</p>` : ''}
+                ${drug.psa !== null && drug.psa !== undefined ? `<p><strong><i class="fas fa-atom"></i> PSA:</strong> ${drug.psa.toFixed(2)}</p>` : ''}
+            `;
+        }
+
+        // Get solubility CSS class
+        function getSolubilityClass(solubility) {
+            if (solubility === 'Good') return 'good';
+            if (solubility === 'Moderate') return 'moderate';
+            return 'poor';
+        }
+
+        // Predict target
+        async function predictTarget() {
+            const query = document.getElementById('drugSearch').value;
+            if (!query) return;
+
+            try {
+                const response = await fetch('/api/predict_target', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ smiles: query, drug_name: query })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    displayTargetPrediction(data);
+                } else {
+                    alert('Error predicting target: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Display target prediction
+        function displayTargetPrediction(data) {
+            const targetsHtml = data.predicted_targets.map(target => `
+                <div class="alert alert-success">
+                    <strong>${target.target}</strong> (${target.confidence.toFixed(3)} confidence)<br>
+                    <small>Type: ${target.target_type} | Organism: ${target.organism}</small>
+                </div>
+            `).join('');
+
+            const similarHtml = data.similar_drugs.map(drug => `
+                <div class="alert alert-info">
+                    <strong>${drug.drug_name}</strong> (${(drug.similarity * 100).toFixed(1)}% similar)<br>
+                    <small>${drug.justification}</small>
+                </div>
+            `).join('');
+
+            document.getElementById('predictedTargets').innerHTML = '<h4>Predicted Targets</h4>' + targetsHtml;
+            document.getElementById('similarDrugs').innerHTML = '<h4>Similar Drugs</h4>' + similarHtml;
+            document.getElementById('targetPrediction').style.display = 'block';
+        }
+
+        // Get insights
+        async function getInsights() {
+            const query = document.getElementById('drugSearch').value;
+            if (!query) return;
+
+            try {
+                const response = await fetch('/api/insights', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ drug_name: query })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    displayInsights(data);
+                } else {
+                    alert('Error getting insights: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Display insights
+        function displayInsights(data) {
+            document.getElementById('insightsSummary').innerHTML = `<div class="alert alert-primary">${data.summary}</div>`;
+            
+            const articlesHtml = data.articles.map(article => `
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <h6 class="card-title">${article.title}</h6>
+                        <p class="card-text">${article.snippet}</p>
+                        <a href="${article.link}" target="_blank" class="btn btn-sm btn-outline-primary">Read More</a>
+                        <small class="text-muted">Source: ${article.source}</small>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.getElementById('insightsArticles').innerHTML = articlesHtml;
+            document.getElementById('insights').style.display = 'block';
+        }
+
+        // Visualize molecule
+        async function visualizeMolecule() {
+            const smiles = document.getElementById('smilesInput').value;
+            if (!smiles) return;
+
+            try {
+                const response = await fetch('/api/molblock', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ smiles: smiles })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    display3DMolecule(data.molblock);
+                } else {
+                    alert('Error generating 3D structure: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Global viewer variable
+        let viewer = null;
+        let currentMolblock = null;
+
+        // Display 3D molecule
+        function display3DMolecule(molblock) {
+            currentMolblock = molblock;
+            const viewerElement = document.getElementById('molecularViewer');
+
+            // Clear previous viewer
+            viewerElement.innerHTML = '';
+
+            // Create new viewer with better configuration
+            const config = {
+                backgroundColor: 'white',
+                antialias: true,
+                cartoonQuality: 10
+            };
+
+            viewer = $3Dmol.createViewer(viewerElement, config);
+
+            // Add model
+            viewer.addModel(molblock, 'mol');
+
+            // Set initial style - stick and ball
+            viewer.setStyle({}, {
+                stick: {
+                    radius: 0.15,
+                    colorscheme: 'Jmol'
+                },
+                sphere: {
+                    scale: 0.25,
+                    colorscheme: 'Jmol'
+                }
+            });
+
+            // Add better lighting
+            viewer.setBackgroundColor('white');
+
+            // Zoom and render
+            viewer.zoomTo();
+            viewer.zoom(1.2);
+            viewer.render();
+
+            // Enable rotation
+            viewer.rotate(10, {x:1, y:1, z:0});
+
+            viewerElement.style.display = 'block';
+            viewerElement.style.animation = 'fadeInUp 0.6s ease';
+        }
+
+        // Reset view
+        function resetView() {
+            if (viewer) {
+                viewer.zoomTo();
+                viewer.zoom(1.2);
+                viewer.render();
+            }
+        }
+
+        // Change style
+        function changeStyle(style) {
+            if (!viewer) return;
+
+            viewer.setStyle({}, {});
+
+            switch(style) {
+                case 'stick':
+                    viewer.setStyle({}, {
+                        stick: {
+                            radius: 0.15,
+                            colorscheme: 'Jmol'
+                        },
+                        sphere: {
+                            scale: 0.25,
+                            colorscheme: 'Jmol'
+                        }
+                    });
+                    break;
+                case 'sphere':
+                    viewer.setStyle({}, {
+                        sphere: {
+                            scale: 0.4,
+                            colorscheme: 'Jmol'
+                        }
+                    });
+                    break;
+                case 'cartoon':
+                    viewer.setStyle({}, {
+                        stick: {
+                            radius: 0.2,
+                            colorscheme: 'greenCarbon'
+                        }
+                    });
+                    break;
+            }
+
+            viewer.render();
+        }
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                // Close any open sections
+            }
+        });
+
+        // Add loading indicators
+        function showLoading(buttonElement) {
+            const originalText = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<span class="loading"></span> Loading...';
+            buttonElement.disabled = true;
+            return originalText;
+        }
+
+        function hideLoading(buttonElement, originalText) {
+            buttonElement.innerHTML = originalText;
+            buttonElement.disabled = false;
+        }
+    </script>
+</body>
+</html>
